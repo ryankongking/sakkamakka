@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>사까마까?</title>
+<style>
+/* layout: 설정 → 분류 탭 → 종목 목록 → 선택 종목 상세, 한 열 */
+:root{--bg:#f4f6f8;--card:#fff;--fg:#17212b;--mut:#5d6b78;--line:#d8dee5;--acc:#0f6b6e;--buy:#c62f3b;--sell:#1f5fbf;--font:"Noto Sans KR",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161c;--card:#19222b;--fg:#e8edf2;--mut:#98a7b5;--line:#2c3945;--acc:#5cc4c0;--buy:#ff7a83;--sell:#78a9ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10161c;--card:#19222b;--fg:#e8edf2;--mut:#98a7b5;--line:#2c3945;--acc:#5cc4c0;--buy:#ff7a83;--sell:#78a9ff;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--font);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 32px}
+main{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0}
+.mut{color:var(--mut);font-size:13px;margin:0}
+.note{border:1px dashed var(--acc);border-radius:8px;padding:8px 12px;font-size:13px}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+summary{cursor:pointer;font-weight:700}
+h3{font-size:14px;margin:14px 0 0}.grid label{display:flex;flex-direction:column;justify-content:space-between}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+label{font-size:13px;color:var(--mut);display:block;min-width:0}
+input{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+button{font:inherit;color:var(--fg);cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+nav{display:flex;gap:6px}
+nav button{flex:1;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+nav button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:700}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+li button{width:100%;display:grid;grid-template-columns:1fr auto 82px;gap:10px;align-items:center;text-align:left;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+li button[aria-pressed="true"]{border:2px solid var(--acc);padding:9px 11px}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.sig{font-size:12px;font-weight:700;text-align:center;border:1px solid currentColor;border-radius:99px;padding:2px 0}
+.buy{color:var(--buy)}.sell{color:var(--sell)}.hold{color:var(--mut)}
+svg{width:100%;height:auto;display:block;margin:8px 0}
+.key{display:flex;gap:14px;font-size:12px;color:var(--mut);flex-wrap:wrap}
+.key i{display:inline-block;width:14px;border-top:3px solid;vertical-align:middle;margin-right:4px}
+.dd{position:relative;flex:1.6;display:flex}.dd>button{white-space:nowrap}
+#menu{position:absolute;left:0;right:0;box-sizing:border-box;top:calc(100% + 4px);z-index:5;padding:3px;font-size:14px;background:var(--card);border:1px solid var(--acc);border-radius:8px;box-shadow:0 6px 18px #0004}
+#menu button{width:100%;display:flex;justify-content:space-between;text-align:left;border:0;border-radius:4px;padding:8px 6px;background:none;white-space:nowrap}
+#menu p{padding:4px 6px;font-size:11px;word-break:keep-all}
+#menu button[aria-pressed="true"]{background:var(--bg);color:var(--acc);font-weight:700}#menu button:disabled{opacity:.4;cursor:default}
+#menu button:enabled:active,#menu button:enabled:focus-visible{background:var(--acc);color:var(--card)}
+@media (hover:hover){#menu button:enabled:hover{background:var(--acc);color:var(--card)}}
+/* 마우스를 올리거나 손가락으로 누르는 동안 하이라이트 (선택 표시보다 뒤에 둬야 덮어씀) */
+@media (hover:hover){#menu button:not(:disabled):hover{background:var(--acc);color:var(--card)}}
+#menu button:not(:disabled):active,#menu button:focus-visible{background:var(--acc);color:var(--card)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px}.head button{font-size:13px;min-width:32px;height:32px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.sub{border-block:1px solid var(--line);padding-block:10px}
+#detail{display:flex;flex-direction:column;gap:8px}
+:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><h1>사까마까?</h1><p class="mut">내가 정한 조건으로 보는 코인·원자재 매수·매도 신호</p></header>
+<div class="note"><b>연습용입니다.</b> 코인은 업비트 일봉 시세, <b>원자재는 지어낸 예시</b>예요. 오늘 캔들은 아직 진행 중이라 신호가 바뀔 수 있어요. 수익을 보장하지 않아요.<span id="net" role="status"></span></div>
+<details id="settings"><summary>내 설정값 바꾸기</summary>
+<h3>이동평균</h3><div class="grid">
+<label>단기 평균 (일)<input id="short" type="number" min="2" max="60"></label>
+<label>장기 평균 (일)<input id="long" type="number" min="3" max="90"></label>
+<label>교차 신호 유지 (일)<input id="keep" type="number" min="1" max="20"></label>
+</div><h3>RSI</h3><div class="grid">
+<label>RSI 매수 기준 (이하)<input id="low" type="number" min="1" max="99"></label>
+<label>RSI 매도 기준 (이상)<input id="high" type="number" min="1" max="99"></label>
+<label>RSI 계산 기간 (일)<input id="rsiN" type="number" min="2" max="60"></label>
+</div><h3>MACD</h3><div class="grid">
+<label>단기 기간 (일)<input id="macdF" type="number" min="2" max="40"></label>
+<label>장기 기간 (일)<input id="macdS" type="number" min="3" max="60"></label>
+<label>시그널 기간 (일)<input id="macdSig" type="number" min="2" max="30"></label>
+</div><h3>스토캐스틱</h3><div class="grid">
+<label>%K 기간 (일)<input id="stK" type="number" min="2" max="60"></label>
+<label>%K 평활 (일)<input id="stSlow" type="number" min="1" max="20"></label>
+<label>%D 기간 (일)<input id="stD" type="number" min="1" max="20"></label>
+<label>아래 기준선<input id="stLow" type="number" min="1" max="99"></label>
+<label>위 기준선<input id="stHigh" type="number" min="1" max="99"></label>
+</div><p class="mut" id="err" role="status"></p></details>
+<nav id="tabs"></nav>
+<ul id="list"></ul>
+<section id="detail"></section>
+</main>
+<script>
+// 종목 추가: ASSETS에 한 줄. 분류 추가(예: 주식): CATS와 ASSETS에 추가.
+// 실제 시세 연결: history()만 바꾸면 됩니다.
+const CATS=[["coin","코인"],["metal","원자재"],["stock","주식"]];
+const ASSETS=[
+ {id:"btc",cat:"coin",name:"비트코인",unit:"1개",base:100000000,seed:7},
+ {id:"eth",cat:"coin",name:"이더리움",unit:"1개",base:3000000,seed:21},
+ {id:"xrp",cat:"coin",name:"리플",unit:"1개",base:2000,seed:5},
+ {id:"sol",cat:"coin",name:"솔라나",unit:"1개",base:150000,seed:33},
+ {id:"gold",cat:"metal",name:"금",unit:"1g",base:200000,seed:11,spot:1.12},
+ {id:"silver",cat:"metal",name:"은",unit:"1g",base:3000,seed:44,spot:1.18},
+ {id:"copper",cat:"metal",name:"구리",unit:"1kg",base:15000,seed:3,spot:1.25}];
+const live={};let netError=false;
+function history(a){if(a.cat==="coin")return live[a.id]?.k.map(d=>d.c);let s=a.seed,p=a.base;const r=()=>(s=(s*48271)%2147483647)/2147483647;
+ return Array.from({length:120},()=>p*=1+(r()-.5)*(a.cat==="coin"?.07:.025))}
+const DEF={short:5,long:20,low:30,high:70,rsiN:14,keep:3,macdF:12,macdS:26,macdSig:9,stK:14,stSlow:3,stD:3,stLow:20,stHigh:80};
+let cfg={...DEF},spots={},cat="coin",sel="btc",mode="candle",inds=["rsi"],menu=false;
+try{const s=JSON.parse(localStorage.getItem("signal-note")||"{}");Object.assign(cfg,s.cfg);spots=s.spots||{};mode=s.mode==="line"?"line":"candle";if(Array.isArray(s.inds)){const v=[...new Set(s.inds)].filter(i=>["rsi","macd","stoch","vol","cci","wr"].includes(i)).slice(0,3);inds=v}}catch(e){}
+const save=()=>{try{localStorage.setItem("signal-note",JSON.stringify({cfg,spots,mode,inds}))}catch(e){}};
+const sma=(p,n)=>p.map((_,i)=>i<n-1?null:p.slice(i-n+1,i+1).reduce((a,b)=>a+b,0)/n);
+function rsi(p,n){let g=0,l=0;for(let i=p.length-n;i<p.length;i++){const d=p[i]-p[i-1];d>0?g+=d:l-=d}return g+l?100*g/(g+l):50}
+function analyze(p){const s=sma(p,cfg.short),l=sma(p,cfg.long),r=rsi(p,cfg.rsiN);let cross=0,ago=0;
+ for(let k=0;k<cfg.keep;k++){const i=p.length-1-k;if(l[i-1]==null||s[i-1]==null)break;
+  const now=s[i]>l[i],was=s[i-1]>l[i-1];if(now!==was){cross=now?1:-1;ago=k;break}}
+ const rv=r<=cfg.low?1:r>=cfg.high?-1:0;const buy=cross>0||rv>0,sell=cross<0||rv<0;
+ return{s,l,r,cross,ago,rv,sig:buy&&!sell?["buy","매수 검토"]:sell&&!buy?["sell","매도 검토"]:["hold","관망"],mixed:buy&&sell}}
+const won=v=>Math.round(v).toLocaleString("ko-KR")+"원";
+const $=id=>document.getElementById(id);
+// 예시 캔들: 시가는 전날 종가, 고가·저가는 지어낸 꼬리
+function candles(a,p){if(a.cat==="coin")return live[a.id].k;let s=a.seed+99;const r=()=>(s=(s*48271)%2147483647)/2147483647,w=a.cat==="coin"?.025:.009;
+ return p.map((c,i)=>{const o=i?p[i-1]:c;return{o,c,h:Math.max(o,c)*(1+r()*w),l:Math.min(o,c)*(1-r()*w)}})}
+const N=60,X=i=>2+(i+.5)*(292/N);
+function path(v,Y,color,width,dash){return `<polyline fill="none" stroke="${color}" stroke-width="${width}" ${dash?'stroke-dasharray="4 3"':""} points="${v.map((y,i)=>y==null?"":`${X(i).toFixed(1)},${Y(y).toFixed(1)}`).join(" ")}"/>`}
+function chart(asset,p,a){const k=candles(asset,p).slice(-N),close=p.slice(-N),s=a.s.slice(-N),l=a.l.slice(-N),candle=mode==="candle";
+ const all=[...(candle?k.flatMap(d=>[d.h,d.l]):close),...s,...l].filter(v=>v!=null),mn=Math.min(...all),mx=Math.max(...all);
+ const Y=v=>124-(v-mn)/(mx-mn||1)*118;
+ const body=candle?k.map((d,i)=>{const c=d.c>=d.o?"var(--buy)":"var(--sell)",x=X(i);
+  return `<line x1="${x}" x2="${x}" y1="${Y(d.h)}" y2="${Y(d.l)}" stroke="${c}"/><rect x="${x-1.7}" y="${Y(Math.max(d.o,d.c))}" width="3.4" height="${Math.max(1,Math.abs(Y(d.o)-Y(d.c)))}" fill="${c}"/>`}).join(""):path(close,Y,"var(--fg)",2);
+ return `<svg viewBox="0 0 320 130" role="img" aria-label="최근 60일 가격 ${candle?"캔들":"라인"} 차트와 이동평균">${body}${path(s,Y,"var(--acc)",1.4)}${path(l,Y,"var(--mut)",1.4,true)}</svg>`}
+// 보조지표 추가: IND에 한 항목. 값은 전체 기간으로 계산하고 최근 60일만 그립니다.
+const ema=(v,n)=>v.reduce((o,x,i)=>(o.push(i?o[i-1]+(x-o[i-1])*2/(n+1):x),o),[]);
+const roll=(v,n,f)=>v.map((_,i)=>{const w=v.slice(Math.max(0,i-n+1),i+1);return i<n-1||w.includes(null)?null:f(w,i)});
+const avg=w=>w.reduce((a,b)=>a+b,0)/w.length;
+const stochK=(k,n=14)=>roll(k,n,(w,i)=>{const h=Math.max(...w.map(d=>d.h)),l=Math.min(...w.map(d=>d.l));return h>l?100*(k[i].c-l)/(h-l):50});
+// 예시 거래량 (가격 변동이 클수록 많게 지어냄)
+function volumes(a,k){if(a.cat==="coin")return k.map(d=>d.v);let s=a.seed+500;const r=()=>(s=(s*48271)%2147483647)/2147483647;
+ return k.map(d=>Math.round(1000*(.4+r())*(1+Math.abs(d.c/d.o-1)*30)))}
+const IND={
+ rsi:{name:"RSI",title:()=>`RSI (${cfg.rsiN}일)`,calc:(a,p)=>({lines:[p.map((_,i)=>i<cfg.rsiN?null:rsi(p.slice(0,i+1),cfg.rsiN))],range:[0,100],guides:[cfg.low,cfg.high]})},
+ macd:{name:"MACD",title:()=>`MACD (${cfg.macdF}, ${cfg.macdS}, ${cfg.macdSig})`,calc:(a,p)=>{const f=ema(p,cfg.macdF),l=ema(p,cfg.macdS),m=p.map((_,i)=>f[i]-l[i]),g=ema(m,cfg.macdSig);return{lines:[m,g],bars:m.map((v,i)=>v-g[i]),guides:[0],note:"실선 MACD, 점선 시그널, 막대는 두 값의 차이"}}},
+ stoch:{name:"스토캐스틱",title:()=>`스토캐스틱 (${cfg.stK}, ${cfg.stSlow}, ${cfg.stD})`,calc:(a,p,k)=>{const slow=roll(stochK(k,cfg.stK),cfg.stSlow,avg);return{lines:[slow,roll(slow,cfg.stD,avg)],range:[0,100],guides:[cfg.stLow,cfg.stHigh],note:"실선 %K, 점선 %D"}}},
+ vol:{name:"거래량",title:()=>cat==="coin"?"거래량 (코인 개수)":"거래량 (예시)",calc:(a,p,k)=>{const v=volumes(a,k);return{lines:[],bars:v,up:k.map(d=>d.c>=d.o),value:v.at(-1)}}},
+ cci:{name:"CCI",title:()=>"CCI (20일)",calc:(a,p,k)=>{const tp=k.map(d=>(d.h+d.l+d.c)/3);return{lines:[roll(tp,20,w=>{const m=avg(w),dev=avg(w.map(x=>Math.abs(x-m)));return dev?(w.at(-1)-m)/(.015*dev):0})],guides:[-100,100]}}},
+ wr:{name:"윌리엄스 %R",title:()=>"윌리엄스 %R (14일)",calc:(a,p,k)=>({lines:[stochK(k).map(v=>v==null?null:v-100)],range:[-100,0],guides:[-80,-20]})}};
+function panel(id,a,p){const d=IND[id].calc(a,p,candles(a,p)),lines=d.lines.map(v=>v.slice(-N)),bars=d.bars&&d.bars.slice(-N),guides=d.guides||[];
+ const all=[...lines.flat(),...(bars||[]),...guides,...(bars?[0]:[])].filter(v=>v!=null);
+ const [mn,mx]=d.range||[Math.min(...all),Math.max(...all)],Y=v=>74-(v-mn)/(mx-mn||1)*68;
+ const g=guides.map(n=>`<line x1="2" x2="294" y1="${Y(n)}" y2="${Y(n)}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="297" y="${Y(n)+3}" font-size="9" fill="var(--mut)">${n}</text>`).join("");
+ const br=(bars||[]).map((v,i)=>`<rect x="${X(i)-1.7}" y="${Math.min(Y(v),Y(0))}" width="3.4" height="${Math.max(.5,Math.abs(Y(v)-Y(0)))}" fill="${(d.up?d.up.slice(-N)[i]:v>=0)?"var(--buy)":"var(--sell)"}" opacity=".6"/>`).join("");
+ const ln=lines.map((v,j)=>path(v,Y,j?"var(--mut)":"var(--acc)",1.5,j>0)).join("");
+ const now=d.value??d.lines[0].at(-1),text=Math.abs(now)>=100?Math.round(now).toLocaleString("ko-KR"):now.toFixed(1);
+ return `<div class="sub"><div class="head"><h2>${IND[id].title()}</h2><button data-off="${id}" aria-label="${IND[id].name} 끄기">✕</button></div><svg viewBox="0 0 320 80" role="img" aria-label="${IND[id].name} 차트">${g}${br}${ln}</svg><p class="mut">현재 ${text}${d.note?" · "+d.note:""}</p></div>`}
+function picker(){const full=inds.length>=3;
+ return `<div class="dd"><button data-menu aria-expanded="${menu}" aria-controls="menu">보조지표 ${inds.length}/3 ▾</button>
+ <div id="menu" ${menu?"":"hidden"}>${Object.entries(IND).map(([id,d])=>{const on=inds.includes(id);
+ return `<button data-i="${id}" aria-pressed="${on}" ${!on&&full?"disabled":""}><span>${d.name}</span><span>${on?"✓":""}</span></button>`}).join("")}<p class="mut">${full?"3개까지예요. 하나를 끄면 바꿀 수 있어요.":"최대 3개까지 고를 수 있어요."}</p></div></div>`}
+function gap(a,online){const v=spots[a.id]??Math.round(online*a.spot);const g=(v/online-1)*100;
+ return{v,text:v>0?`매장 가격이 온라인보다 ${won(Math.abs(v-online))} (${Math.abs(g).toFixed(1)}%) ${g>=0?"비싸요":"싸요"}`:"매장 가격을 입력해 주세요."}}
+function render(){
+ $("tabs").innerHTML=CATS.map(([id,n])=>`<button data-c="${id}" aria-pressed="${id===cat}">${n}</button>`).join("");
+ const items=ASSETS.filter(a=>a.cat===cat);
+ if(!items.length){$("list").innerHTML="";$("detail").innerHTML="<h2>주식은 준비 중이에요</h2><p class='mut'>코인과 원자재를 완성한 뒤 추가할 예정입니다.</p>";return}
+ if(!items.some(a=>a.id===sel))sel=items[0].id;
+ $("list").innerHTML=items.map(a=>{const p=history(a);if(!p)return `<li><button data-a="${a.id}" aria-pressed="${a.id===sel}"><span>${a.name} <small class="hold">${a.unit}</small></span><span class="num hold">불러오는 중</span><span class="sig hold">대기</span></button></li>`;const x=analyze(p);return `<li><button data-a="${a.id}" aria-pressed="${a.id===sel}"><span>${a.name} <small class="hold">${a.unit}</small></span><span class="num">${won(p.at(-1))}</span><span class="sig ${x.sig[0]}">${x.sig[1]}</span></button></li>`}).join("");
+ const a=items.find(a=>a.id===sel),p=history(a);
+ status();
+ if(!p){$("detail").innerHTML=`<h2>${a.name}</h2><p class="mut">업비트 시세를 불러오는 중이에요. 최대 40초쯤 걸려요.</p>`;return}
+ const x=analyze(p),now=p.at(-1);
+ const ma=x.cross?`${x.ago?x.ago+"일 전":"오늘"} 단기 평균이 장기 평균을 ${x.cross>0?"위로":"아래로"} 지났어요.`:`최근 ${cfg.keep}일 안에 교차가 없어요.`;
+ const rt=x.rv>0?"매수 기준 이하":x.rv<0?"매도 기준 이상":"기준 사이";
+ let h=`<h2>${a.name} <span class="${x.sig[0]}">${x.sig[1]}</span></h2>
+ <nav aria-label="차트 종류">${[["candle","캔들"],["line","라인"]].map(([m,n])=>`<button data-m="${m}" aria-pressed="${m===mode}">${n}</button>`).join("")}${picker()}</nav>
+ ${chart(a,p,x)}
+ <div class="key"><span>${mode==="candle"?'<b class="buy">■</b> 상승 <b class="sell">■</b> 하락':"<i></i>가격"}</span><span><i style="color:var(--acc)"></i>${cfg.short}일 평균</span><span><i style="border-top-style:dashed"></i>${cfg.long}일 평균</span><span>최근 60일 ${a.cat==="coin"?"· 업비트 "+live[a.id].at+" 기준":"(예시)"}</span></div>
+ <p><b>이동평균</b> ${ma}${x.mixed?"<br>두 지표가 서로 달라서 관망으로 표시해요.":""}</p>
+ <p class="mut">신호는 이동평균과 RSI(현재 ${x.r.toFixed(0)}, ${rt})로 판단해요.</p>
+ ${inds.map(id=>panel(id,a,p)).join("")}`;
+ if(a.spot){const g=gap(a,now);h+=`<h2>현물 가격 편차 (${a.unit})</h2><p class="mut">온라인 시세(예시) ${won(now)}</p>
+ <label>내가 확인한 매장 가격 (원, 처음 값은 예시)<input id="spot" type="number" inputmode="numeric" min="0" value="${g.v}"></label><p id="gap">${g.text}</p><p class="mut">매장 가격에는 부가세와 세공비 등이 포함될 수 있어요.</p>`}
+ $("detail").innerHTML=h;
+ if(a.spot)$("spot").oninput=e=>{spots[a.id]=+e.target.value;save();$("gap").textContent=gap(a,now).text}}
+const focus=q=>$("detail").querySelector(q)?.focus({preventScroll:true});
+$("detail").onclick=e=>{const b=e.target.closest("button");if(!b)return;const {m,i,off}=b.dataset;let q;
+ if("menu" in b.dataset){menu=!menu;q="[data-menu]"}
+ else if(m){mode=m;menu=false;q=`[data-m="${m}"]`}
+ else if(i){if(inds.includes(i))inds=inds.filter(v=>v!==i);else if(inds.length<3)inds.push(i);q=`[data-i="${i}"]`}
+ else if(off){inds=inds.filter(v=>v!==off);q="[data-menu]"}
+ else return;
+ save();render();focus(q)};
+// 바깥을 누르거나 Esc를 누르면 목록 닫기 (다시 그리기 전에 판단하도록 capture 사용)
+document.addEventListener("click",e=>{if(menu&&!e.target.closest(".dd")){menu=false;const m=$("menu");if(m){m.hidden=true;$("detail").querySelector("[data-menu]").setAttribute("aria-expanded","false")}}},true);
+document.addEventListener("keydown",e=>{if(menu&&e.key==="Escape"){menu=false;render();focus("[data-menu]")}});
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(b){cat=b.dataset.c;render()}};
+$("list").onclick=e=>{const b=e.target.closest("button");if(b){sel=b.dataset.a;render()}};
+for(const k in DEF)$(k).value=cfg[k];
+$("settings").oninput=()=>{const c={};for(const k in DEF)c[k]=+$(k).value;
+ const bad=Object.keys(DEF).some(k=>{const el=$(k),v=c[k];return !Number.isInteger(v)||v<+el.min||v>+el.max})?"입력 범위를 벗어난 값이 있어요.":c.short>=c.long?"단기 평균은 장기 평균보다 작아야 해요.":c.low>=c.high?"RSI 매수 기준은 매도 기준보다 작아야 해요.":c.macdF>=c.macdS?"MACD 단기 기간은 장기 기간보다 작아야 해요.":c.stLow>=c.stHigh?"스토캐스틱 아래 기준선은 위 기준선보다 작아야 해요.":"";
+ $("err").textContent=bad;if(!bad){cfg=c;save();render()}};
+function status(){$("net").innerHTML=netError?"<br><b>시세를 불러오지 못했어요.</b> 인터넷 연결을 확인해 주세요. 자동으로 다시 시도해요.":""}
+// 업비트는 브라우저 요청을 10초에 1번만 허용하므로 한 종목씩 차례로 받습니다.
+const COINS=ASSETS.filter(a=>a.cat==="coin");
+async function load(){if(document.hidden)return;
+ const age=a=>live[a.id]?.ts||0,picked=COINS.find(a=>a.id===sel);
+ // 아직 못 받은 종목이 먼저, 그다음은 보고 있는 종목을 우선 갱신
+ const oldest=[...COINS].sort((x,y)=>age(x)-age(y))[0];
+ const a=picked&&!age(picked)?picked:!age(oldest)?oldest:picked&&Date.now()-age(picked)>30000?picked:oldest;
+ try{const res=await fetch(`https://api.upbit.com/v1/candles/days?market=KRW-${a.id.toUpperCase()}&count=200`);
+  if(!res.ok)throw new Error(res.status);const rows=await res.json();
+  live[a.id]={ts:Date.now(),at:new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"}),
+   k:rows.reverse().map(r=>({o:r.opening_price,h:r.high_price,l:r.low_price,c:r.trade_price,v:r.candle_acc_trade_volume}))};
+  netError=false}catch(e){netError=true}
+ status();if(cat==="coin")render()}
+render();load();setInterval(load,10500);
+</script>
+</body>
+</html>
